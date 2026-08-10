@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module FrontendErrors
-  class ReportsController < FrontendErrors.base_controller_class.constantize
+module SolidErrors::Frontend
+  class ReportsController < SolidErrors::Frontend.base_controller_class.constantize
     # navigator.sendBeacon can't set an X-CSRF-Token header, and the beacon path is
     # the one that survives a page being closed — which is exactly when we most
     # want the queued errors. See the class comment below for what guards this
@@ -12,13 +12,17 @@ module FrontendErrors
     # the sign-in and sign-up pages are captured too. That makes it publicly
     # writable, so it's bounded on every axis: requests per IP here, body size and
     # report count in #create, message length in MessageNormalizer, and the
-    # generated exception-class registry in FrontendErrors.error_class_for.
-    rate_limit to: FrontendErrors.rate_limit_to,
-               within: FrontendErrors.rate_limit_within,
-               name: "frontend_errors"
+    # generated exception-class registry in SolidErrors::Frontend.error_class_for.
+    #
+    # The per-IP limit leans on Rails.cache#increment, so it is only as real as the
+    # configured store — with a :null_store it counts nothing. The other bounds
+    # hold regardless.
+    rate_limit to: SolidErrors::Frontend.rate_limit_to,
+               within: SolidErrors::Frontend.rate_limit_within,
+               name: "solid_errors_frontend"
 
     def create
-      return head(:content_too_large) if request.content_length.to_i > FrontendErrors.max_body_bytes
+      return head(:content_too_large) if request.content_length.to_i > SolidErrors::Frontend.max_body_bytes
 
       source_mapper = SourceMapper.new(host: request.host)
 
@@ -41,7 +45,7 @@ module FrontendErrors
       # Host-supplied identity/context. Evaluated in the controller so it can read
       # cookies, headers and whatever else the app needs to resolve a user.
       def host_context
-        context = instance_exec(&FrontendErrors.context)
+        context = instance_exec(&SolidErrors::Frontend.context)
         context.is_a?(Hash) ? context : {}
       end
   end

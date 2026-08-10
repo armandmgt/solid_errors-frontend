@@ -1,0 +1,8 @@
+/Gemfile.lock
+/gemfiles/*.lock
+/pkg/
+*.gem
+/test/dummy/log/*
+/test/dummy/tmp/*
+/test/dummy/db/*.sqlite3*
+/test/dummy/public/assets/

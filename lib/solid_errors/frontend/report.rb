@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module FrontendErrors
+module SolidErrors::Frontend
   # One browser error, normalised into everything needed to report it.
   #
   # Every field here arrives from the client, so nothing is passed through
@@ -20,7 +20,7 @@ module FrontendErrors
 
     DEFAULT_CAPTURE_SITE = [ "javascript", :error, false ].freeze
 
-    # Values are kept flat and short whatever FrontendErrors.allowed_context_keys
+    # Values are kept flat and short whatever SolidErrors::Frontend.allowed_context_keys
     # permits: backends render context as a plain key/value list, and the payload
     # is unauthenticated.
     MAX_CONTEXT_VALUE_LENGTH = 200
@@ -55,7 +55,7 @@ module FrontendErrors
 
     def handled? = @handled
 
-    def error_class = FrontendErrors.error_class_for(name)
+    def error_class = SolidErrors::Frontend.error_class_for(name)
 
     def frames
       @frames ||= StackParser.parse(stack)
@@ -67,7 +67,7 @@ module FrontendErrors
 
         # Hosts configure the allowlist with whichever of strings or symbols come
         # naturally; compare on strings.
-        allowed = FrontendErrors.allowed_context_keys.map(&:to_s)
+        allowed = SolidErrors::Frontend.allowed_context_keys.map(&:to_s)
 
         context.each_pair.with_object({}) do |(key, value), result|
           key = key.to_s

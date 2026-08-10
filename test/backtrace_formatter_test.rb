@@ -3,11 +3,10 @@
 require "test_helper"
 
 class BacktraceFormatterTest < Minitest::Test
-  # Copied verbatim from SolidErrors::BacktraceLine::INPUT_FORMAT. Producing lines
-  # this understands is the whole point of the formatter, so a drift on either
-  # side should fail here rather than silently degrade the dashboard to unparsed
-  # text.
-  SOLID_ERRORS_INPUT_FORMAT = %r{^((?:[a-zA-Z]:)?[^:]+):(\d+)(?::in [`']([^']+)')?$}
+  # The real constant, not a copy. Producing lines Solid Errors can parse is the
+  # whole point of the formatter, so a change on either side has to fail here
+  # rather than silently degrade the dashboard to unparsed text.
+  SOLID_ERRORS_INPUT_FORMAT = SolidErrors::BacktraceLine::INPUT_FORMAT
 
   # Stands in for the Propshaft lookup: everything under /assets/ maps to a source
   # file, everything else is unresolvable.
@@ -18,12 +17,12 @@ class BacktraceFormatterTest < Minitest::Test
   end
 
   def setup
-    @formatter = FrontendErrors::BacktraceFormatter.new(StubMapper.new)
+    @formatter = SolidErrors::Frontend::BacktraceFormatter.new(StubMapper.new)
   end
 
   def test_resolved_frames_are_ruby_shaped
-    frames = FrontendErrors::StackParser.parse(
-      "    at connect (https://velo.test/assets/controllers/map_controller-abc12345.js:42:15)"
+    frames = SolidErrors::Frontend::StackParser.parse(
+      "    at connect (https://example.test/assets/controllers/map_controller-abc12345.js:42:15)"
     )
 
     line = @formatter.call(frames).sole
@@ -32,9 +31,9 @@ class BacktraceFormatterTest < Minitest::Test
   end
 
   def test_output_is_parseable_by_the_backend
-    frames = FrontendErrors::StackParser.parse(<<~STACK)
-          at Object.connect (https://velo.test/assets/controllers/map_controller-abc12345.js:42:15)
-          at https://velo.test/assets/application-def67890.js:1:1
+    frames = SolidErrors::Frontend::StackParser.parse(<<~STACK)
+          at Object.connect (https://example.test/assets/controllers/map_controller-abc12345.js:42:15)
+          at https://example.test/assets/application-def67890.js:1:1
     STACK
 
     @formatter.call(frames).each do |line|
@@ -46,14 +45,14 @@ class BacktraceFormatterTest < Minitest::Test
   end
 
   def test_anonymous_frames_get_a_method_name
-    frames = FrontendErrors::StackParser.parse("    at https://velo.test/assets/application-def67890.js:1:1")
+    frames = SolidErrors::Frontend::StackParser.parse("    at https://example.test/assets/application-def67890.js:1:1")
 
     assert_equal "/rails/app/javascript/controllers/map_controller.js:1:in `<anonymous>'",
                  @formatter.call(frames).sole
   end
 
   def test_unresolvable_frames_pass_through_verbatim
-    frames = FrontendErrors::StackParser.parse(<<~STACK)
+    frames = SolidErrors::Frontend::StackParser.parse(<<~STACK)
           at handler (https://cdn.example.com/widget.js:9:1)
       [native code]
     STACK

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module FrontendErrors
+module SolidErrors::Frontend
   # Collapses the parts of a message that vary between occurrences of the same bug.
   #
   # Error backends typically fingerprint on the message (Solid Errors hashes
@@ -8,11 +8,11 @@ module FrontendErrors
   # inside the text would split one recurring bug into an unbounded number of
   # groups. Normalising first keeps one bug to one row.
   class MessageNormalizer
-    def self.call(message, filters: FrontendErrors.message_filters, limit: FrontendErrors.max_message_length)
+    def self.call(message, filters: SolidErrors::Frontend.message_filters, limit: SolidErrors::Frontend.max_message_length)
       new(filters: filters, limit: limit).call(message)
     end
 
-    def initialize(filters: FrontendErrors.message_filters, limit: FrontendErrors.max_message_length)
+    def initialize(filters: SolidErrors::Frontend.message_filters, limit: SolidErrors::Frontend.max_message_length)
       @filters = filters
       @limit = limit
     end

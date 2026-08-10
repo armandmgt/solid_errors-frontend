@@ -7,9 +7,9 @@ class PayloadTest < Minitest::Test
     reports = parse(reports: [ {
       name: "TypeError",
       message: "Cannot read properties of null",
-      stack: "    at connect (https://velo.test/assets/a-1234567.js:42:15)",
+      stack: "    at connect (https://example.test/assets/a-1234567.js:42:15)",
       source: "stimulus",
-      context: { url: "https://velo.test/activities", identifier: "map" }
+      context: { url: "https://example.test/activities", identifier: "map" }
     } ])
 
     report = reports.sole
@@ -18,7 +18,7 @@ class PayloadTest < Minitest::Test
     assert_equal "javascript.stimulus", report.source
     assert_equal :error, report.severity
     refute_predicate report, :handled?
-    assert_equal({ url: "https://velo.test/activities", identifier: "map" }, report.context)
+    assert_equal({ url: "https://example.test/activities", identifier: "map" }, report.context)
     assert_equal "JS::TypeError", report.error_class.name
   end
 
@@ -40,7 +40,7 @@ class PayloadTest < Minitest::Test
   def test_caps_the_number_of_reports
     payload = { reports: Array.new(50) { { name: "Error", message: "boom" } } }
 
-    assert_equal 3, FrontendErrors::Payload.parse(payload.to_json, limit: 3).size
+    assert_equal 3, SolidErrors::Frontend::Payload.parse(payload.to_json, limit: 3).size
   end
 
   # A backend that validates message presence would raise from inside the error
@@ -64,7 +64,7 @@ class PayloadTest < Minitest::Test
   end
 
   def test_the_context_allowlist_is_configurable
-    with_allowed_context_keys(%w[activity_id]) do
+    with_config(allowed_context_keys: %w[activity_id]) do
       report = parse(reports: [ { message: "boom", context: { activity_id: 7, url: "/x" } } ]).sole
 
       assert_equal({ activity_id: 7 }, report.context)
@@ -73,7 +73,7 @@ class PayloadTest < Minitest::Test
 
   # Hosts will reach for whichever of strings or symbols reads naturally.
   def test_the_allowlist_accepts_symbols
-    with_allowed_context_keys(%i[activity_id]) do
+    with_config(allowed_context_keys: %i[activity_id]) do
       assert_equal({ activity_id: 7 },
                    parse(reports: [ { message: "boom", context: { activity_id: 7 } } ]).sole.context)
     end
@@ -82,35 +82,27 @@ class PayloadTest < Minitest::Test
   # Whatever a host allowlists, values stay short scalars — the payload is
   # unauthenticated.
   def test_allowlisted_values_are_still_bounded
-    with_allowed_context_keys(%w[note nested]) do
+    with_config(allowed_context_keys: %w[note nested]) do
       report = parse(reports: [ {
         message: "boom",
         context: { note: "x" * 1_000, nested: { a: 1 } }
       } ]).sole
 
-      assert_equal FrontendErrors::Report::MAX_CONTEXT_VALUE_LENGTH, report.context[:note].length
+      assert_equal SolidErrors::Frontend::Report::MAX_CONTEXT_VALUE_LENGTH, report.context[:note].length
       refute_includes report.context, :nested
     end
   end
 
   def test_survives_garbage
-    assert_empty FrontendErrors::Payload.parse("not json")
-    assert_empty FrontendErrors::Payload.parse("[]")
-    assert_empty FrontendErrors::Payload.parse(nil)
+    assert_empty SolidErrors::Frontend::Payload.parse("not json")
+    assert_empty SolidErrors::Frontend::Payload.parse("[]")
+    assert_empty SolidErrors::Frontend::Payload.parse(nil)
     assert_empty parse(reports: "nope")
     assert_empty parse(reports: [ "nope", 1 ])
   end
 
   private
     def parse(payload)
-      FrontendErrors::Payload.parse(payload.to_json)
-    end
-
-    def with_allowed_context_keys(keys)
-      original = FrontendErrors.allowed_context_keys
-      FrontendErrors.allowed_context_keys = keys
-      yield
-    ensure
-      FrontendErrors.allowed_context_keys = original
+      SolidErrors::Frontend::Payload.parse(payload.to_json)
     end
 end

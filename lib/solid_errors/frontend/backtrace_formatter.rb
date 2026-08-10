@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module FrontendErrors
+module SolidErrors::Frontend
   # Renders browser frames as Ruby backtrace lines.
   #
   # Error backends parse backtraces with a Ruby-shaped regex — roughly

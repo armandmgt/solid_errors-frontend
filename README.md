@@ -1,12 +1,19 @@
-# FrontendErrors
+# solid_errors-frontend
 
-Reports browser errors through `Rails.error`.
+Browser errors in your [Solid Errors](https://github.com/fractaledmind/solid_errors)
+dashboard.
 
 Uncaught JavaScript exceptions, unhandled promise rejections, Stimulus controller
 errors and Turbo failures are captured in the browser, posted to a mounted
-engine, and handed to `ActiveSupport::ErrorReporter`. Whatever the host has
-subscribed — Solid Errors, Sentry, a plain logger — records them on the same path
-as server-side errors. The gem itself depends on no particular backend.
+engine, and handed to `ActiveSupport::ErrorReporter` — the same path Solid Errors
+already receives server-side errors on. They arrive as ordinary rows, grouped and
+deduplicated like everything else, with frames pointing at your own source files.
+
+> A third-party gem. Not affiliated with, or endorsed by, the solid_errors
+> project; it shares the name prefix because that's what it pairs with.
+
+**Requires Rails 8.0+, Propshaft and importmap** — see [Supported
+stack](#supported-stack).
 
 ## Why the backtraces are readable
 
@@ -20,9 +27,11 @@ shape:
 /rails/app/javascript/controllers/map_controller.js:42:in `connect'
 ```
 
-Backends that parse Ruby backtraces then treat those frames as application code
-and show the surrounding source. Frames that can't be resolved (CDN scripts,
-extensions, inline handlers) pass through verbatim.
+`SolidErrors::BacktraceLine` parses those, treats paths under the project root as
+application code, and renders the surrounding source — so a browser error opens
+in the dashboard showing the JavaScript that raised it. Frames that can't be
+resolved (CDN scripts, extensions, inline handlers) pass through verbatim and
+degrade to unparsed text rather than pointing somewhere wrong.
 
 Because the file part of that format can't contain a colon and a trailing
 `:column` breaks the match, columns are dropped from the frame and reported in
@@ -31,14 +40,14 @@ the context instead.
 ## Install
 
 ```ruby
-gem "frontend_errors"
+gem "solid_errors-frontend"
 ```
 
 Mount the engine and add the config tag to your layout:
 
 ```ruby
 # config/routes.rb
-mount FrontendErrors::Engine, at: "/frontend_errors"
+mount SolidErrors::Frontend::Engine, at: "/frontend_errors"
 ```
 
 ```erb
@@ -50,7 +59,7 @@ Start the reporter before your own code, so it's listening when that code runs:
 
 ```js
 // app/javascript/application.js
-import { start } from "frontend_errors"
+import { start } from "solid_errors_frontend"
 start()
 ```
 
@@ -59,17 +68,31 @@ And hook Stimulus, which otherwise swallows every controller error into
 
 ```js
 // app/javascript/controllers/application.js
-import { installStimulusErrorHandler } from "frontend_errors"
+import { installStimulusErrorHandler } from "solid_errors_frontend"
 
 const application = Application.start()
 installStimulusErrorHandler(application)
 ```
 
+## Supported stack
+
+| | |
+|---|---|
+| **Rails 8.0+** | The ingest controller scopes its rate limit with `rate_limit(name:)`, which arrived in 8.0. |
+| **Propshaft** | Required to resolve frames back to source. Under Sprockets or a bundler (esbuild, vite) everything still works — errors are reported, grouped and deduplicated — but every frame stays verbatim, because a minified line number doesn't correspond to a source line. |
+| **importmap** | The JavaScript ships through the asset pipeline; there is no npm package. A bundled app has to reference the file directly rather than importing the bare specifier. |
+
+Solid Errors itself is *not* a runtime dependency. Reports go through
+`Rails.error`, so this works with any `ErrorReporter` subscriber — or none at
+all, which is what makes it safe in development and test where Solid Errors is
+often not installed. Everything below about grouping and fingerprints describes
+Solid Errors specifically, because that is what it's built for.
+
 ## Configuration
 
 ```ruby
-# config/initializers/frontend_errors.rb
-FrontendErrors.context = -> {
+# config/initializers/solid_errors_frontend.rb
+SolidErrors::Frontend.context = -> {
   { user_id: Current.user&.id }
 }
 ```
@@ -90,13 +113,13 @@ FrontendErrors.context = -> {
 
 ### Context
 
-Two sources are merged. `FrontendErrors.context` is server-derived and
-unrestricted — put identity there. Anything the browser sends is filtered
-through `allowed_context_keys`, since the endpoint is unauthenticated; extend it
-with whatever your own instrumentation reports:
+Two sources are merged. `SolidErrors::Frontend.context` is server-derived and
+unrestricted — put identity there. Anything the browser sends is filtered through
+`allowed_context_keys`, since the endpoint is unauthenticated; extend it with
+whatever your own instrumentation reports:
 
 ```ruby
-FrontendErrors.allowed_context_keys += %w[activity_id]
+SolidErrors::Frontend.allowed_context_keys += %w[activity_id]
 ```
 
 Values are coerced to short scalars whatever the list says, and **server-derived
@@ -105,21 +128,20 @@ resolved for it — including one you add to the allowlist yourself.
 
 ### Message normalisation
 
-Backends commonly fingerprint on the message — Solid Errors hashes
-`exception_class + message + severity + source` — so an id or URL inside the text
-would split one recurring bug across an unbounded number of groups.
-`message_filters` collapses those before reporting.
+Solid Errors fingerprints on `exception_class + message + severity + source`, so
+an id or URL inside the message would split one recurring bug across an unbounded
+number of rows. `message_filters` collapses those before reporting.
 
-### What arrives at the subscriber
+### What arrives in the dashboard
 
 - **Exception class** — `JS::TypeError`, `JS::UnhandledRejection`, … built per
-  JavaScript error name so the backend's grouping stays legible. Names are
-  allowlisted and the registry is capped, since the value comes from the client.
+  JavaScript error name so the grouping stays legible. Names are allowlisted and
+  the registry is capped, since the value comes from the client.
 - **Source** — `javascript.window`, `javascript.promise`, `javascript.stimulus`,
   `javascript.turbo`, so capture sites don't group together.
 - **Severity** — `:error`, except Turbo failures which are `:warning`.
 - **Context** — url, referrer, viewport, column, user agent, plus whatever
-  `FrontendErrors.context` adds and a small allowlist of per-source detail
+  `SolidErrors::Frontend.context` adds and a small allowlist of per-source detail
   (Stimulus identifier, Turbo frame id).
 
 ## Endpoint exposure
@@ -128,6 +150,11 @@ would split one recurring bug across an unbounded number of groups.
 sign-in page are worth having, and `navigator.sendBeacon` — the only transport
 that survives a closing page — can't set a CSRF header. It is therefore bounded
 on every axis: per-IP rate limit, body size, reports per request, message length,
-and the generated exception-class registry. If the noise ever outweighs the
-coverage, set `base_controller_class` to a controller that requires a session and
-accept losing pre-login errors.
+and the generated exception-class registry.
+
+One caveat on the rate limit: it counts through `Rails.cache#increment`, so it is
+only as real as the configured store. Against a `:null_store` it counts nothing
+and the limit never trips. The other bounds hold regardless.
+
+If the noise ever outweighs the coverage, set `base_controller_class` to a
+controller that requires a session and accept losing pre-login errors.

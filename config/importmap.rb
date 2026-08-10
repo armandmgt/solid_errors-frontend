@@ -1,3 +1,3 @@
 # frozen_string_literal: true
 
-pin "frontend_errors", to: "frontend_errors.js"
+pin "solid_errors_frontend", to: "solid_errors_frontend.js"

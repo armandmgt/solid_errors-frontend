@@ -4,7 +4,7 @@
 // controller errors and Turbo failures, and posts them to the mounted engine,
 // which reports them through Rails.error.
 //
-// Configuration comes from <meta name="frontend-errors"> (see TagsHelper).
+// Configuration comes from <meta name="solid-errors-frontend"> (see TagsHelper).
 
 const DEFAULTS = {
   endpoint: "/frontend_errors",
@@ -34,7 +34,7 @@ let reporting = false
 let flushTimer = null
 
 function readConfig() {
-  const meta = document.querySelector("meta[name='frontend-errors']")
+  const meta = document.querySelector("meta[name='solid-errors-frontend']")
   if (!meta) return
 
   try {

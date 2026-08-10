@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module FrontendErrors
+module SolidErrors::Frontend
   # Turns a browser stack trace string into structured frames.
   #
   # Two dialects have to be handled. V8 (Chrome, Edge, node) prefixes every frame
@@ -27,7 +27,7 @@ module FrontendErrors
     # "fn@url:line:col"
     MOZ = /\A\s*(?<function>[^@]*)@(?<url>.+?):(?<line>\d+):(?<column>\d+)\s*\z/
 
-    def self.parse(stack, limit: FrontendErrors.max_frames)
+    def self.parse(stack, limit: SolidErrors::Frontend.max_frames)
       new(stack).parse(limit: limit)
     end
 
@@ -35,7 +35,7 @@ module FrontendErrors
       @stack = stack.to_s
     end
 
-    def parse(limit: FrontendErrors.max_frames)
+    def parse(limit: SolidErrors::Frontend.max_frames)
       frames = []
 
       @stack.each_line do |raw_line|

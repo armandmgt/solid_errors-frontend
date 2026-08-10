@@ -2,7 +2,7 @@
 
 require "uri"
 
-module FrontendErrors
+module SolidErrors::Frontend
   # Resolves the URL of a served asset back to the source file it was built from.
   #
   # No source maps are involved and none are needed: with importmap + Propshaft

@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-module FrontendErrors
+module SolidErrors::Frontend
   # Hands a browser error to Rails' error reporter.
   #
-  # Reporting through ActiveSupport::ErrorReporter rather than writing to a
-  # specific backend is what keeps this reusable: whatever the host has
-  # subscribed — Solid Errors, Sentry, a plain logger — picks browser errors up
-  # on the same path as server-side ones, and in an environment with no
-  # subscriber at all nothing breaks.
+  # SolidErrors::Subscriber is a plain ErrorSubscriber, so this is the way in:
+  # going to SolidErrors::Error directly would bypass its sanitizer, fingerprint
+  # dedup and occurrence creation. It also means solid_errors need not be loaded
+  # at all — in an environment with no subscriber the report simply goes nowhere,
+  # which is why the gem works in development and test.
   class Reporter
     def initialize(report, context: {}, source_mapper: SourceMapper.new)
       @report = report
@@ -17,7 +17,7 @@ module FrontendErrors
 
     def call
       error = build_error
-      log(error) if FrontendErrors.log_reports?
+      log(error) if SolidErrors::Frontend.log_reports?
 
       Rails.error.report(
         error,
@@ -52,7 +52,7 @@ module FrontendErrors
 
       def log(error)
         Rails.logger.warn do
-          "[frontend_errors] #{error.class.name}: #{error.message} " \
+          "[solid_errors_frontend] #{error.class.name}: #{error.message} " \
             "(#{@report.source}) #{error.backtrace&.first}"
         end
       end
