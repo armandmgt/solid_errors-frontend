@@ -6,3 +6,5 @@
 /test/dummy/tmp/*
 /test/dummy/db/*.sqlite3*
 /test/dummy/public/assets/
+/tmp/
+/.idea/

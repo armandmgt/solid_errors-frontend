@@ -9,6 +9,10 @@ engine, and handed to `ActiveSupport::ErrorReporter` — the same path Solid Err
 already receives server-side errors on. They arrive as ordinary rows, grouped and
 deduplicated like everything else, with frames pointing at your own source files.
 
+![A JavaScript TypeError in the Solid Errors dashboard, its backtrace resolved to
+the Stimulus controller that raised it, with the failing line
+highlighted](docs/dashboard-error.png)
+
 > A third-party gem. Not affiliated with, or endorsed by, the solid_errors
 > project; it shares the name prefix because that's what it pairs with.
 
@@ -143,6 +147,12 @@ number of rows. `message_filters` collapses those before reporting.
 - **Context** — url, referrer, viewport, column, user agent, plus whatever
   `SolidErrors::Frontend.context` adds and a small allowlist of per-source detail
   (Stimulus identifier, Turbo frame id).
+
+Which puts them in the same list as everything else, rather than a place you have
+to remember to check:
+
+![The Solid Errors index listing a server-side NoMethodError, a
+JS::TurboFrameMissing and a JS::TypeError together](docs/dashboard-index.png)
 
 ## Endpoint exposure
 

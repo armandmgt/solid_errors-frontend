@@ -13,7 +13,7 @@ export default class extends Controller {
   }
 
   render() {
-    // Line 17 — referenced by test/integration/solid_errors_test.rb.
+    // Centre on the activity's first recorded point once the map is ready.
     this.map.setCenter(this.center)
   }
 

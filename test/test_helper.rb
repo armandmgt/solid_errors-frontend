@@ -2,6 +2,14 @@
 
 ENV["RAILS_ENV"] = "test"
 
+require "fileutils"
+
+# Start from an empty file. Transactional tests keep the suite itself clean, but
+# anything that commits — script/dashboard_screenshot.rb, an interrupted run —
+# leaves rows behind, and reloading the schema over them trips the occurrences
+# foreign key.
+FileUtils.rm_f(Dir[File.expand_path("dummy/db/test.sqlite3*", __dir__)])
+
 require_relative "dummy/config/environment"
 require "rails/test_help"
 
