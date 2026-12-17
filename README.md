@@ -35,7 +35,8 @@ shape:
 application code, and renders the surrounding source — so a browser error opens
 in the dashboard showing the JavaScript that raised it. Frames that can't be
 resolved (CDN scripts, extensions, inline handlers) pass through verbatim and
-degrade to unparsed text rather than pointing somewhere wrong.
+degrade to unparsed text rather than pointing somewhere wrong. So do frames from
+a tab opened before your last deploy, if the file has changed since.
 
 Because the file part of that format can't contain a colon and a trailing
 `:column` breaks the match, columns are dropped from the frame and reported in

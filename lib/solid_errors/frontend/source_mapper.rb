@@ -36,9 +36,11 @@ module SolidErrors::Frontend
         path = asset_path(url)
         return nil unless path
 
-        logical_path, _digest = Propshaft::Asset.extract_path_and_digest(path)
+        logical_path, digest = Propshaft::Asset.extract_path_and_digest(path)
         asset = Rails.application.assets.load_path.find(logical_path)
-        asset&.path&.to_s
+        # A tab opened before a deploy runs the old file, so its line numbers
+        # would point at unrelated lines of the current one.
+        asset.path.to_s if asset&.fresh?(digest)
       rescue StandardError
         # Never let stack rewriting take down the report itself.
         nil
