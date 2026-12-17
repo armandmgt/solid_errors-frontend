@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Frames of an asset that has changed since the page was loaded are kept verbatim.
+  They were resolved to the current file, which showed unrelated lines as the
+  source of the error.
+
 ## 0.1.0
 
 First release.

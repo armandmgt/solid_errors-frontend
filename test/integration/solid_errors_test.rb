@@ -5,17 +5,11 @@ require "test_helper"
 # What the gem exists for: a browser error arriving in the Solid Errors dashboard
 # looking like any other error, with frames pointing at real source files.
 class SolidErrorsTest < ActionDispatch::IntegrationTest
-  STACK = <<~STACK
-    TypeError: Cannot read properties of null (reading 'setCenter')
-        at Object.render (http://www.example.com/assets/controllers/map_controller-abc12345.js:17:15)
-        at https://cdn.example.com/widget.js:9:1
-  STACK
-
   test "records the browser error as a solid_errors row" do
     post_reports [ {
       name: "TypeError",
       message: "Cannot read properties of null (reading 'setCenter')",
-      stack: STACK,
+      stack: stack,
       source: "window"
     } ]
 
@@ -32,7 +26,7 @@ class SolidErrorsTest < ActionDispatch::IntegrationTest
   # them, marks frames under Rails.root as application code, and renders the
   # surrounding source. Anything else degrades to unparsed text in the dashboard.
   test "the occurrence backtrace resolves to application source" do
-    post_reports [ { name: "TypeError", message: "boom", stack: STACK, source: "window" } ]
+    post_reports [ { name: "TypeError", message: "boom", stack: stack, source: "window" } ]
 
     lines = SolidErrors::Error.sole.occurrences.sole.backtrace
       .split("\n").map { |line| SolidErrors::BacktraceLine.parse(line) }
@@ -53,7 +47,7 @@ class SolidErrorsTest < ActionDispatch::IntegrationTest
     post_reports [ {
       name: "TypeError",
       message: "boom",
-      stack: STACK,
+      stack: stack,
       source: "window",
       context: { url: "http://www.example.com/page", viewport: "1280x800" }
     } ]
@@ -91,6 +85,14 @@ class SolidErrorsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def stack
+      <<~STACK
+        TypeError: Cannot read properties of null (reading 'setCenter')
+            at Object.render (#{asset_url("controllers/map_controller.js")}:17:15)
+            at https://cdn.example.com/widget.js:9:1
+      STACK
+    end
+
     def post_reports(reports)
       post solid_errors_frontend.reports_path,
            params: { reports: reports }.to_json,

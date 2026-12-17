@@ -3,21 +3,12 @@
 require "test_helper"
 
 class ReportsTest < ActionDispatch::IntegrationTest
-  # A stack as Chrome actually emits it, pointing at the dummy app's assets so the
-  # Propshaft digest reversal has something to resolve.
-  STACK = <<~STACK
-    TypeError: Cannot read properties of null (reading 'setCenter')
-        at Object.render (http://www.example.com/assets/controllers/map_controller-abc12345.js:17:15)
-        at http://www.example.com/assets/application-def67890.js:1:1
-        at https://cdn.example.com/widget.js:9:1
-  STACK
-
   test "reports a browser error through Rails.error" do
     report = assert_error_reported(SolidErrors::Frontend::BrowserError) do
       post_reports [ {
         name: "TypeError",
         message: "Cannot read properties of null (reading 'setCenter')",
-        stack: STACK,
+        stack: stack,
         source: "window"
       } ]
     end
@@ -32,7 +23,7 @@ class ReportsTest < ActionDispatch::IntegrationTest
 
   test "rewrites frames of our own assets into ruby backtrace lines" do
     report = assert_error_reported(SolidErrors::Frontend::BrowserError) do
-      post_reports [ { name: "TypeError", message: "boom", stack: STACK, source: "window" } ]
+      post_reports [ { name: "TypeError", message: "boom", stack: stack, source: "window" } ]
     end
 
     backtrace = report.error.backtrace
@@ -44,12 +35,25 @@ class ReportsTest < ActionDispatch::IntegrationTest
     assert_equal "at https://cdn.example.com/widget.js:9:1", backtrace.third
   end
 
+  # A tab opened before a deploy still runs the old file. Its line numbers are
+  # about that file, so reading them against the current one would show the wrong
+  # source.
+  test "keeps frames of an asset that has changed since verbatim" do
+    stale = "http://www.example.com/assets/controllers/map_controller-abc12345.js"
+
+    report = assert_error_reported(SolidErrors::Frontend::BrowserError) do
+      post_reports [ { name: "TypeError", message: "boom", stack: "    at render (#{stale}:17:15)", source: "window" } ]
+    end
+
+    assert_equal [ "at render (#{stale}:17:15)" ], report.error.backtrace
+  end
+
   test "attaches page context and the column of the top frame" do
     report = assert_error_reported(SolidErrors::Frontend::BrowserError) do
       post_reports [ {
         message: "boom",
         source: "stimulus",
-        stack: "    at connect (http://www.example.com/assets/application-def67890.js:3:7)",
+        stack: "    at connect (#{asset_url("application.js")}:3:7)",
         context: { url: "http://www.example.com/page", identifier: "map" }
       } ]
     end
@@ -139,6 +143,17 @@ class ReportsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # A stack as Chrome actually emits it, pointing at the dummy app's assets so the
+    # Propshaft digest reversal has something to resolve.
+    def stack
+      <<~STACK
+        TypeError: Cannot read properties of null (reading 'setCenter')
+            at Object.render (#{asset_url("controllers/map_controller.js")}:17:15)
+            at #{asset_url("application.js")}:1:1
+            at https://cdn.example.com/widget.js:9:1
+      STACK
+    end
+
     def post_reports(reports)
       post solid_errors_frontend.reports_path,
            params: { reports: reports }.to_json,

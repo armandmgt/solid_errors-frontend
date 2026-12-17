@@ -47,6 +47,11 @@ module SolidErrorsFrontendTestHelpers
     Rails.error.unsubscribe(collector)
   end
 
+  # The URL Propshaft serves a file at right now, digest included.
+  def asset_url(logical_path)
+    "http://www.example.com#{Rails.application.assets.resolver.resolve(logical_path)}"
+  end
+
   def with_config(**overrides)
     originals = overrides.keys.to_h { |key| [ key, SolidErrors::Frontend.public_send(key) ] }
     overrides.each { |key, value| SolidErrors::Frontend.public_send(:"#{key}=", value) }
