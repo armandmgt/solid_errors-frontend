@@ -11,7 +11,8 @@ module SolidErrors::Frontend
         endpoint: solid_errors_frontend.reports_path,
         maxReports: SolidErrors::Frontend.max_reports_per_page,
         maxMessageLength: SolidErrors::Frontend.max_message_length,
-        maxFrames: SolidErrors::Frontend.max_frames
+        maxFrames: SolidErrors::Frontend.max_frames,
+        private: SolidErrors::Frontend.private_reports
       }.merge(overrides)
 
       tag.meta(name: "solid-errors-frontend", content: config.to_json)

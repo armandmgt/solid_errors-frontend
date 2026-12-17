@@ -11,7 +11,8 @@ const DEFAULTS = {
   maxReports: 10,
   maxMessageLength: 500,
   maxFrames: 30,
-  flushDelay: 1000
+  flushDelay: 1000,
+  private: false
 }
 
 // Messages that carry no actionable information. "Script error." is what
@@ -23,6 +24,11 @@ const IGNORED_MESSAGES = [
 ]
 
 const EXTENSION_SCHEME = /^(chrome|moz|safari-web|safari)-extension:\/\//
+
+// A frame in a script file. Private reports send only these: the line above the
+// first frame repeats the message, and an inline script's frame carries the
+// page's address.
+const SCRIPT_FRAME = /\.m?js:\d+:\d+\)?$/
 
 const config = { ...DEFAULTS }
 const queue = []
@@ -67,6 +73,12 @@ function pageContext() {
   }
 }
 
+// What is left once everything that can quote the page or name it is gone.
+function withoutDetails({ name, stack, source, context: { url, referrer, ...context } }) {
+  const frames = stack?.split("\n").filter((line) => SCRIPT_FRAME.test(line.trim())).join("\n")
+  return { name, stack: frames || undefined, source, context, private: true }
+}
+
 export function report({ name, message, stack, source, context = {} }) {
   // A failure inside the reporter must never re-enter it.
   if (reporting || !started) return
@@ -85,13 +97,14 @@ export function report({ name, message, stack, source, context = {} }) {
     seen.add(key)
     reported += 1
 
-    queue.push({
+    const entry = {
       name: name || "Error",
       message: text,
       stack: stack ? stack.split("\n").slice(0, config.maxFrames + 1).join("\n") : undefined,
       source,
       context: { ...pageContext(), ...context }
-    })
+    }
+    queue.push(config.private ? withoutDetails(entry) : entry)
 
     scheduleFlush()
   } catch {
@@ -117,8 +130,8 @@ function flush({ beacon = false } = {}) {
 
   // On pagehide the document may be torn down before fetch resolves, so use
   // sendBeacon there; it can't set headers, which is why the endpoint is
-  // CSRF-exempt.
-  if (beacon && navigator.sendBeacon) {
+  // CSRF-exempt. It always sends cookies, so private reports rely on keepalive.
+  if (beacon && navigator.sendBeacon && !config.private) {
     navigator.sendBeacon(config.endpoint, new Blob([body], { type: "application/json" }))
     return
   }
@@ -128,7 +141,7 @@ function flush({ beacon = false } = {}) {
     headers: { "Content-Type": "application/json" },
     body,
     keepalive: true,
-    credentials: "same-origin"
+    credentials: config.private ? "omit" : "same-origin"
   }).catch(() => {
     // Dropping a report is preferable to an unhandled rejection here, which
     // would come straight back through our own rejection handler.

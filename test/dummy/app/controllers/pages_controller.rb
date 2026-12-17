@@ -6,4 +6,8 @@ class PagesController < ActionController::Base
   def show
     render inline: "<head><%= frontend_errors_tag %></head>"
   end
+
+  def private_page
+    render inline: "<head><%= frontend_errors_tag(private: true) %></head>"
+  end
 end

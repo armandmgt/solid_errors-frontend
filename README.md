@@ -113,6 +113,7 @@ SolidErrors::Frontend.context = -> {
 | `max_message_length` | `500` | |
 | `max_frames` | `30` | |
 | `message_filters` | uuids, urls, digests | Applied before reporting — see below. |
+| `private_reports` | `false` | Keep the message, the page's address and cookies in the browser — see [Private reports](#private-reports). |
 | `log_reports` | `nil` (on outside production) | Log every report, which is how you see the pipeline work in an environment with no subscriber. |
 
 ### Context
@@ -135,6 +136,22 @@ resolved for it — including one you add to the allowlist yourself.
 Solid Errors fingerprints on `exception_class + message + severity + source`, so
 an id or URL inside the message would split one recurring bug across an unbounded
 number of rows. `message_filters` collapses those before reporting.
+
+### Private reports
+
+A message can quote what is on the page (`JSON.parse` does), and an address can
+hold a token. Where that matters, turn on `private_reports`, or decide it per
+layout:
+
+```erb
+<%= frontend_errors_tag(private: true) %>
+```
+
+The browser then sends the error's name, its frames in script files, and the
+context that says nothing about the page. The message, `url`, `referrer` and
+cookies stay behind, so `SolidErrors::Frontend.context` can't read a session. The
+place in your source stands in for the message, which also keeps different bugs in
+different rows. The user agent is still recorded.
 
 ### What arrives in the dashboard
 

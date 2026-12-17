@@ -32,7 +32,8 @@ module SolidErrors::Frontend
 
       # A blank message would be dropped (or worse, raise) by backends that
       # require one, so fall back to the error name before giving up.
-      message = MessageNormalizer.call(attributes["message"])
+      private = attributes["private"] == true
+      message = MessageNormalizer.call(private ? nil : attributes["message"])
       message = MessageNormalizer.call(attributes["name"]) if message.empty?
       return nil if message.empty?
 
@@ -41,19 +42,24 @@ module SolidErrors::Frontend
         message: message,
         stack: attributes["stack"],
         capture_site: attributes["source"],
-        context: attributes["context"]
+        context: attributes["context"],
+        private: private
       )
     end
 
-    def initialize(name:, message:, stack:, capture_site:, context: nil)
+    def initialize(name:, message:, stack:, capture_site:, context: nil, private: false)
       @name = name
       @message = message
       @stack = stack
+      @private = private
       @source, @severity, @handled = CAPTURE_SITES.fetch(capture_site.to_s, DEFAULT_CAPTURE_SITE)
       @context = sanitize_context(context)
     end
 
     def handled? = @handled
+
+    # Sent without its message, the page's address or cookies.
+    def private? = @private
 
     def error_class = SolidErrors::Frontend.error_class_for(name)
 

@@ -15,5 +15,14 @@ class TagsHelperTest < ActionDispatch::IntegrationTest
     assert_equal SolidErrors::Frontend.max_reports_per_page, config["maxReports"]
     assert_equal SolidErrors::Frontend.max_message_length, config["maxMessageLength"]
     assert_equal SolidErrors::Frontend.max_frames, config["maxFrames"]
+    assert_equal false, config["private"]
+  end
+
+  test "one layout can make its reports private" do
+    get "/private_page"
+
+    config = JSON.parse(css_select("meta[name='solid-errors-frontend']").sole["content"])
+
+    assert_equal true, config["private"]
   end
 end

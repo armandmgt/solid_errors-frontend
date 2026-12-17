@@ -59,6 +59,11 @@ module SolidErrors
     # turn into a flood of requests. Reset on each Turbo visit.
     mattr_accessor :max_reports_per_page, default: 10
 
+    # Whether the browser keeps the message, the page's address and cookies to
+    # itself, for apps whose pages or addresses are confidential. One layout can
+    # decide for itself: frontend_errors_tag(private: true).
+    mattr_accessor :private_reports, default: false
+
     # Substitutions applied to messages before reporting. Solid Errors fingerprints
     # on the message, so anything that varies per occurrence (ids, urls, digests)
     # would otherwise split one bug across many groups.
