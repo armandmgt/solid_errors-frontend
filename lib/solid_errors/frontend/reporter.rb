@@ -30,9 +30,17 @@ module SolidErrors::Frontend
 
     private
       def build_error
-        error = @report.error_class.new(@report.message)
-        error.set_backtrace(backtrace)
+        lines = backtrace
+        error = @report.error_class.new((place(lines) if @report.private?) || @report.message)
+        error.set_backtrace(lines)
         error
+      end
+
+      # Stands in for the message of a private report, so different bugs are still
+      # told apart: "app/javascript/controllers/map_controller.js:17".
+      def place(lines)
+        root = "#{Rails.root}/"
+        lines.find { |line| line.start_with?(root) }&.delete_prefix(root)&.sub(/:in `.*/, "")
       end
 
       def backtrace

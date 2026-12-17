@@ -59,6 +59,22 @@ class ReportsTest < ActionDispatch::IntegrationTest
     assert_equal 7, report.context[:column]
   end
 
+  # The place in the source takes over from the message, or every TypeError on
+  # these pages would be one row.
+  test "a private report is told apart by place instead of message" do
+    application = Rails.application.assets.resolver.resolve("application.js")
+
+    reports = collect_error_reports do
+      post_reports [
+        { name: "TypeError", private: true, stack: "    at https://cdn.example.com/widget.js:9:1\n    at http://www.example.com#{application}:1:1" },
+        { name: "TypeError", private: true, stack: "    at http://www.example.com#{application}:3:7" },
+        { name: "TypeError", private: true, message: "sent anyway" }
+      ]
+    end
+
+    assert_equal [ "app/javascript/application.js:1", "app/javascript/application.js:3", "TypeError" ], reports.map { |report| report.error.message }
+  end
+
   # The allowlist is configurable, so a host could add a key that collides with
   # something its own `context` lambda resolves. Server-derived context has to
   # win, or a client could attribute its errors to another user.

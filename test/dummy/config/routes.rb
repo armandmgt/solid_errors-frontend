@@ -8,4 +8,5 @@ Rails.application.routes.draw do
   mount SolidErrors::Engine, at: "/solid_errors"
 
   get "/page" => "pages#show"
+  get "/private_page" => "pages#private_page"
 end

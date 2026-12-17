@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `private_reports`, and `frontend_errors_tag(private: true)` for one layout,
+  which keep the message, the page's address and cookies in the browser.
+
 ## 0.1.0
 
 First release.
