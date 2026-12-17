@@ -16,4 +16,18 @@ class TagsHelperTest < ActionDispatch::IntegrationTest
     assert_equal SolidErrors::Frontend.max_message_length, config["maxMessageLength"]
     assert_equal SolidErrors::Frontend.max_frames, config["maxFrames"]
   end
+
+  # A module would stop together with the ones it has to report on.
+  test "renders the boot script as a deferred classic script that is served" do
+    get "/page"
+
+    script = css_select("script[src*='solid_errors_frontend_boot']").sole
+
+    assert script.key?("defer")
+    assert_nil script["type"]
+
+    get script["src"]
+
+    assert_response :success
+  end
 end

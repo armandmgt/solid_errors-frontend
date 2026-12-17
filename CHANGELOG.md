@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `frontend_errors_boot_tag`, which reports pages whose JavaScript never
+  started: a missing pin, a module that 404s, a syntax error.
+
 ## 0.1.0
 
 First release.

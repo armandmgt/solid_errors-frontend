@@ -4,6 +4,6 @@
 # real layout calls it — from outside the engine.
 class PagesController < ActionController::Base
   def show
-    render inline: "<head><%= frontend_errors_tag %></head>"
+    render inline: "<head><%= frontend_errors_tag %><%= frontend_errors_boot_tag %></head>"
   end
 end
