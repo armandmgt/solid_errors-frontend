@@ -78,6 +78,22 @@ const application = Application.start()
 installStimulusErrorHandler(application)
 ```
 
+### Pages whose JavaScript never starts
+
+A missing pin, a module that 404s or a syntax error anywhere in the import graph
+stops every module on the page, this one included. To hear about those, add a
+small classic script before your import map:
+
+```erb
+<%= frontend_errors_tag %>
+<%= frontend_errors_boot_tag %>
+<%= javascript_importmap_tags %>
+```
+
+It reports once, as `JS::NotStarted`, when the page has loaded and `start()` never
+ran. Where the browser names a cause, the message and frame carry it. Leave it out
+if you call `start()` later than page load.
+
 ## Supported stack
 
 | | |
@@ -142,7 +158,7 @@ number of rows. `message_filters` collapses those before reporting.
   JavaScript error name so the grouping stays legible. Names are allowlisted and
   the registry is capped, since the value comes from the client.
 - **Source** — `javascript.window`, `javascript.promise`, `javascript.stimulus`,
-  `javascript.turbo`, so capture sites don't group together.
+  `javascript.turbo`, `javascript.boot`, so capture sites don't group together.
 - **Severity** — `:error`, except Turbo failures which are `:warning`.
 - **Context** — url, referrer, viewport, column, user agent, plus whatever
   `SolidErrors::Frontend.context` adds and a small allowlist of per-source detail

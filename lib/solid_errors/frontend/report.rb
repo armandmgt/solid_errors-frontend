@@ -15,7 +15,8 @@ module SolidErrors::Frontend
       "window" => [ "javascript.window", :error, false ],
       "promise" => [ "javascript.promise", :error, false ],
       "stimulus" => [ "javascript.stimulus", :error, false ],
-      "turbo" => [ "javascript.turbo", :warning, true ]
+      "turbo" => [ "javascript.turbo", :warning, true ],
+      "boot" => [ "javascript.boot", :error, false ]
     }.freeze
 
     DEFAULT_CAPTURE_SITE = [ "javascript", :error, false ].freeze

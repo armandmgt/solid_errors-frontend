@@ -190,6 +190,8 @@ function onTurboLoad() {
 export function start() {
   if (started) return
   started = true
+  // Read by solid_errors_frontend_boot.js.
+  window.solidErrorsFrontendStarted = true
 
   readConfig()
 

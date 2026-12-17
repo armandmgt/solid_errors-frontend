@@ -91,6 +91,16 @@ class ReportsTest < ActionDispatch::IntegrationTest
     assert_equal [ false, true ], reports.map(&:handled?)
   end
 
+  test "labels a page whose JavaScript never started" do
+    report = assert_error_reported(SolidErrors::Frontend::BrowserError) do
+      post_reports [ { name: "NotStarted", message: "JavaScript did not start", source: "boot" } ]
+    end
+
+    assert_equal "JS::NotStarted", report.error.class.name
+    assert_equal "javascript.boot", report.source
+    assert_equal :error, report.severity
+  end
+
   test "does not require a session" do
     assert_error_reported(SolidErrors::Frontend::BrowserError) do
       post_reports [ { name: "Error", message: "boom on the sign-in page", source: "window" } ]
